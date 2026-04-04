@@ -3,115 +3,441 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>世界地図塗りつぶしアプリ</title>
+    <title>World Travel Map - 51カ国の旅の記録</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        * {
             margin: 0;
-            padding: 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: #0a0e1a;
+            color: #e0e0e0;
             min-height: 100vh;
+            overflow-x: hidden;
         }
-        
-        h1 {
-            color: white;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-            margin-bottom: 10px;
+
+        /* ヘッダー */
+        .header {
+            background: linear-gradient(135deg, #0f1829 0%, #1a1040 100%);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-        
-        .container {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-            max-width: 1200px;
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
         }
-        
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .logo span {
+            color: #64b5f6;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            font-weight: 300;
+        }
+
+        /* 統計カード */
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 4px 16px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .stat-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .stat-number.visited { color: #4dd0e1; }
+        .stat-number.planned { color: #ffb74d; }
+        .stat-number.total { color: #e0e0e0; }
+
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 2px;
+        }
+
+        .stat-divider {
+            width: 1px;
+            height: 36px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .progress-ring {
+            position: relative;
+            width: 56px;
+            height: 56px;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 13px;
+            font-weight: 700;
+            color: #4dd0e1;
+        }
+
+        /* メインコンテンツ */
+        .main {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+
+        /* 地図エリア */
+        .map-container {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(ellipse at center, #0f1829 0%, #0a0e1a 100%);
+            overflow: hidden;
+        }
+
         #map {
             width: 100%;
-            height: 600px;
-            border: 2px solid #ddd;
-            border-radius: 10px;
-            background: #f0f8ff;
-            position: relative;
+            height: 100%;
         }
-        
+
         .country {
-            fill: #e0e0e0;
-            stroke: white;
+            fill: #2a3558;
+            stroke: #3d4f7a;
             stroke-width: 0.5;
             cursor: pointer;
-            transition: fill 0.3s;
+            transition: fill 0.3s, stroke 0.3s;
         }
-        
+
         .country:hover {
-            fill: #ffeb3b;
+            fill: #3d5080;
+            stroke: #5a7ab0;
+            stroke-width: 1;
         }
-        
+
         .country.visited {
-            fill: #4CAF50;
+            fill: #00796b;
+            stroke: #4dd0e1;
+            stroke-width: 0.8;
         }
-        
+
+        .country.visited:hover {
+            fill: #00897b;
+        }
+
         .country.planned {
-            fill: #FF9800;
+            fill: #e65100;
+            stroke: #ffb74d;
+            stroke-width: 0.8;
+            fill-opacity: 0.6;
         }
-        
+
+        .country.planned:hover {
+            fill-opacity: 0.8;
+        }
+
+        /* ツールチップ */
+        .tooltip {
+            position: absolute;
+            background: rgba(15, 24, 41, 0.95);
+            border: 1px solid rgba(77, 208, 225, 0.3);
+            border-radius: 8px;
+            padding: 10px 14px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+            max-width: 220px;
+        }
+
+        .tooltip-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .tooltip-name-en {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 2px;
+        }
+
+        .tooltip-status {
+            font-size: 11px;
+            margin-top: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .tooltip-status.visited {
+            background: rgba(0,121,107,0.4);
+            color: #4dd0e1;
+        }
+
+        .tooltip-status.planned {
+            background: rgba(230,81,0,0.4);
+            color: #ffb74d;
+        }
+
+        .tooltip-status.unvisited {
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* マーカー */
         .marker {
             cursor: pointer;
             transition: transform 0.2s;
         }
-        
+
         .marker:hover {
-            transform: scale(1.3);
+            transform: scale(1.4);
         }
-        
+
         .marker-circle {
-            fill: #ff4444;
-            stroke: white;
-            stroke-width: 2;
+            fill: #ff5252;
+            stroke: rgba(255,82,82,0.4);
+            stroke-width: 4;
         }
-        
-        .marker-icon {
-            fill: white;
-            pointer-events: none;
+
+        .marker-pulse {
+            fill: none;
+            stroke: #ff5252;
+            stroke-width: 1;
+            opacity: 0;
+            animation: pulse 2s infinite;
         }
-        
-        .legend {
-            margin-top: 20px;
+
+        @keyframes pulse {
+            0% { r: 8; opacity: 0.6; }
+            100% { r: 24; opacity: 0; }
+        }
+
+        /* マップコントロール */
+        .map-controls {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
             display: flex;
-            gap: 30px;
-            justify-content: center;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 10;
         }
-        
+
+        .map-btn {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(15, 24, 41, 0.9);
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            backdrop-filter: blur(8px);
+        }
+
+        .map-btn:hover {
+            background: rgba(30, 48, 80, 0.9);
+        }
+
+        /* サイドパネル */
+        .side-panel {
+            width: 320px;
+            background: #0f1524;
+            border-left: 1px solid rgba(255,255,255,0.08);
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-section {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 12px;
+        }
+
+        /* 凡例 */
+        .legend-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
         .legend-item {
             display: flex;
             align-items: center;
             gap: 10px;
+            font-size: 13px;
         }
-        
-        .legend-color {
-            width: 30px;
-            height: 30px;
-            border-radius: 5px;
-            border: 2px solid #333;
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            flex-shrink: 0;
         }
-        
-        .info {
-            margin-top: 15px;
-            padding: 15px;
-            background: #f5f5f5;
+
+        .legend-dot.visited { background: #00796b; border: 1px solid #4dd0e1; }
+        .legend-dot.planned { background: #e65100; border: 1px solid #ffb74d; opacity: 0.7; }
+        .legend-dot.unvisited { background: #1a2340; border: 1px solid #2a3560; }
+        .legend-dot.marker { background: #ff5252; border-radius: 50%; border: 1px solid rgba(255,82,82,0.5); }
+
+        .legend-text {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .legend-key {
+            margin-left: auto;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.08);
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* 訪問国リスト */
+        .country-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .country-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .country-list::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+
+        .country-list-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            background: rgba(255,255,255,0.02);
+            transition: background 0.2s;
+            cursor: default;
+        }
+
+        .country-list-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .country-flag {
+            font-size: 16px;
+        }
+
+        .country-name-jp {
+            color: rgba(255,255,255,0.85);
+        }
+
+        /* 思い出スポット一覧 */
+        .spot-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .spot-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
             border-radius: 8px;
-            text-align: center;
-            font-size: 14px;
-            color: #555;
+            cursor: pointer;
+            transition: background 0.2s;
         }
-        
-        /* モーダルのスタイル */
-        .modal {
+
+        .spot-item:hover {
+            background: rgba(255, 82, 82, 0.1);
+        }
+
+        .spot-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .spot-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .spot-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .spot-date {
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* モーダル */
+        .modal-overlay {
             display: none;
             position: fixed;
             z-index: 1000;
@@ -119,130 +445,275 @@
             top: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0,0,0,0.7);
+            background-color: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
             animation: fadeIn 0.3s;
         }
-        
+
         @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
         }
-        
+
         .modal-content {
-            background-color: white;
-            margin: 5% auto;
-            padding: 0;
-            border-radius: 15px;
-            width: 90%;
-            max-width: 600px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-            animation: slideDown 0.3s;
+            background: #141c2e;
+            margin: 5vh auto;
+            border-radius: 16px;
+            width: 92%;
+            max-width: 560px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+            animation: slideUp 0.35s ease-out;
             overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.08);
         }
-        
-        @keyframes slideDown {
-            from {
-                transform: translateY(-50px);
-                opacity: 0;
-            }
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
+
+        @keyframes slideUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
         }
-        
-        .modal-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .modal-header h2 {
-            margin: 0;
-            font-size: 24px;
-        }
-        
-        .close {
-            color: white;
-            font-size: 35px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: transform 0.2s;
-            line-height: 1;
-        }
-        
-        .close:hover {
-            transform: rotate(90deg);
-        }
-        
-        .modal-body {
-            padding: 30px;
-        }
-        
+
         .modal-image {
             width: 100%;
-            height: 300px;
+            height: 280px;
             object-fit: cover;
-            border-radius: 10px;
-            margin-bottom: 20px;
         }
-        
-        .modal-description {
-            font-size: 16px;
-            line-height: 1.6;
-            color: #555;
+
+        .modal-body {
+            padding: 24px;
         }
-        
-        .modal-date {
-            color: #999;
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+
+        .modal-desc {
             font-size: 14px;
-            margin-top: 15px;
-            font-style: italic;
+            line-height: 1.8;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 16px;
+        }
+
+        .modal-date {
+            font-size: 12px;
+            color: rgba(255,255,255,0.35);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            transition: background 0.2s;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,82,82,0.6);
+        }
+
+        /* フッター操作ヒント */
+        .map-hint {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            display: flex;
+            gap: 12px;
+            z-index: 10;
+        }
+
+        .hint-tag {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: rgba(15, 24, 41, 0.85);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.5);
+            backdrop-filter: blur(8px);
+        }
+
+        /* モバイル対応 */
+        @media (max-width: 900px) {
+            .main {
+                flex-direction: column;
+                height: auto;
+            }
+
+            .map-container {
+                height: 60vh;
+                min-height: 400px;
+            }
+
+            .side-panel {
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid rgba(255,255,255,0.08);
+            }
+
+            .header {
+                padding: 12px 16px;
+            }
+
+            .stats-bar {
+                gap: 12px;
+            }
+
+            .stat-item {
+                padding: 4px 10px;
+            }
+
+            .stat-number {
+                font-size: 22px;
+            }
+
+            .logo {
+                font-size: 18px;
+            }
+
+            .subtitle {
+                display: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-bar {
+                gap: 8px;
+            }
+
+            .stat-divider {
+                display: none;
+            }
+
+            .progress-ring {
+                display: none;
+            }
+
+            .map-hint {
+                display: none;
+            }
         }
     </style>
 </head>
 <body>
-    <h1>🌍 世界地図塗りつぶしアプリ</h1>
-    <div class="container">
-        <svg id="map"></svg>
-        
-        <div class="legend">
-            <div class="legend-item">
-                <div class="legend-color" style="background: #4CAF50;"></div>
-                <span>訪問済み（クリックで設定）</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: #FF9800;"></div>
-                <span>計画中（ダブルクリックで設定）</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: #e0e0e0;"></div>
-                <span>未訪問（右クリックでリセット）</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: #ff4444; border-radius: 50%;"></div>
-                <span>📍 思い出スポット（クリックで詳細）</span>
+    <!-- ヘッダー -->
+    <header class="header">
+        <div class="header-left">
+            <div>
+                <div class="logo">World <span>Travel</span> Map</div>
+                <div class="subtitle">51カ国の旅の記録 by にゃりん</div>
             </div>
         </div>
-        
-        <div class="info">
-            💡 国をクリック/ダブルクリック/右クリックして色を変更 | 📍赤いマーカーをクリックで思い出を表示
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-number visited" id="visitedCount">0</div>
+                <div class="stat-label">Visited</div>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <div class="stat-number planned" id="plannedCount">0</div>
+                <div class="stat-label">Planned</div>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <div class="stat-number total" id="totalCountries">195</div>
+                <div class="stat-label">Countries</div>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="progress-ring" id="progressRing">
+                <svg width="56" height="56">
+                    <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+                    <circle id="progressCircle" cx="28" cy="28" r="22" fill="none" stroke="#4dd0e1" stroke-width="4" stroke-linecap="round"
+                        stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+                </svg>
+                <div class="progress-ring-text" id="progressText">0%</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <div class="main">
+        <!-- 地図 -->
+        <div class="map-container">
+            <svg id="map"></svg>
+            <div class="tooltip" id="tooltip"></div>
+
+            <div class="map-controls">
+                <button class="map-btn" id="zoomIn" title="ズームイン">+</button>
+                <button class="map-btn" id="zoomOut" title="ズームアウト">−</button>
+                <button class="map-btn" id="zoomReset" title="リセット">⌂</button>
+            </div>
+
+            <div class="map-hint">
+                <span class="hint-tag">クリック = 訪問済み</span>
+                <span class="hint-tag">ダブルクリック = 計画中</span>
+                <span class="hint-tag">右クリック = リセット</span>
+                <span class="hint-tag">スクロール = ズーム</span>
+            </div>
+        </div>
+
+        <!-- サイドパネル -->
+        <div class="side-panel">
+            <!-- 凡例 -->
+            <div class="panel-section">
+                <div class="panel-title">Legend</div>
+                <div class="legend-list">
+                    <div class="legend-item">
+                        <div class="legend-dot visited"></div>
+                        <span class="legend-text">訪問済み</span>
+                        <span class="legend-key">Click</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot planned"></div>
+                        <span class="legend-text">計画中</span>
+                        <span class="legend-key">DblClick</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot unvisited"></div>
+                        <span class="legend-text">未訪問</span>
+                        <span class="legend-key">RightClick</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot marker"></div>
+                        <span class="legend-text">思い出スポット</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 思い出スポット -->
+            <div class="panel-section">
+                <div class="panel-title">Memory Spots</div>
+                <div class="spot-list" id="spotList"></div>
+            </div>
+
+            <!-- 訪問済み国リスト -->
+            <div class="panel-section">
+                <div class="panel-title">Visited Countries</div>
+                <div class="country-list" id="visitedList"></div>
+            </div>
         </div>
     </div>
 
-    <!-- モーダルウィンドウ -->
-    <div id="photoModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="modalTitle"></h2>
-                <span class="close">&times;</span>
-            </div>
+    <!-- モーダル -->
+    <div id="photoModal" class="modal-overlay">
+        <div class="modal-content" style="position:relative;">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <img id="modalImage" class="modal-image" src="" alt="">
             <div class="modal-body">
-                <img id="modalImage" class="modal-image" src="" alt="">
-                <div id="modalDescription" class="modal-description"></div>
+                <div id="modalTitle" class="modal-title"></div>
+                <div id="modalDesc" class="modal-desc"></div>
                 <div id="modalDate" class="modal-date"></div>
             </div>
         </div>
@@ -251,180 +722,592 @@
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="https://unpkg.com/topojson@3"></script>
     <script>
-        // ========================================
-        // 思い出スポットのデータ設定
-        // ========================================
-        const memorySpots = [
-            {
-                name: "東京タワー",
-                lat: 35.6586,
-                lon: 139.7454,
-                image: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600",
-                description: "初めて東京タワーに登った日。夜景が本当に美しかった！",
-                date: "2023年4月15日"
-            },
-            {
-                name: "自由の女神",
-                lat: 40.6892,
-                lon: -74.0445,
-                image: "https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=600",
-                description: "ニューヨーク旅行で訪れた自由の女神。アメリカの象徴を実際に見て感動！",
-                date: "2022年8月20日"
-            },
-            {
-                name: "レギスタン広場",
-                lat: 39.6542,
-                lon: 66.9597,
-                image: "https://images.unsplash.com/photo-1585846416120-3a7354ed7d39?w=600",
-                description: "ウズベキスタンのサマルカンド。青いタイルのモスクが圧巻だった。",
-                date: "2023年9月10日"
-            }
-        ];
+    // ========================================
+    // データ定義
+    // ========================================
 
-        // 初期設定：特定の国を塗りつぶす
-        const visitedCountries = ['Japan', 'United States of America', 'Uzbekistan'];
-        const plannedCountries = ['France', 'Italy', 'Australia'];
-        
-        // SVGの設定
-        const width = 1140;
-        const height = 600;
-        const svg = d3.select("#map")
-            .attr("width", width)
-            .attr("height", height);
+    // 全世界の国名マッピング (ISO 3166-1 numeric → 英語名, 日本語名, 国旗絵文字)
+    const countryData = {
+        '004': { en: 'Afghanistan', ja: 'アフガニスタン', flag: '🇦🇫' },
+        '008': { en: 'Albania', ja: 'アルバニア', flag: '🇦🇱' },
+        '012': { en: 'Algeria', ja: 'アルジェリア', flag: '🇩🇿' },
+        '020': { en: 'Andorra', ja: 'アンドラ', flag: '🇦🇩' },
+        '024': { en: 'Angola', ja: 'アンゴラ', flag: '🇦🇴' },
+        '028': { en: 'Antigua and Barbuda', ja: 'アンティグア・バーブーダ', flag: '🇦🇬' },
+        '032': { en: 'Argentina', ja: 'アルゼンチン', flag: '🇦🇷' },
+        '051': { en: 'Armenia', ja: 'アルメニア', flag: '🇦🇲' },
+        '036': { en: 'Australia', ja: 'オーストラリア', flag: '🇦🇺' },
+        '040': { en: 'Austria', ja: 'オーストリア', flag: '🇦🇹' },
+        '031': { en: 'Azerbaijan', ja: 'アゼルバイジャン', flag: '🇦🇿' },
+        '044': { en: 'Bahamas', ja: 'バハマ', flag: '🇧🇸' },
+        '048': { en: 'Bahrain', ja: 'バーレーン', flag: '🇧🇭' },
+        '050': { en: 'Bangladesh', ja: 'バングラデシュ', flag: '🇧🇩' },
+        '052': { en: 'Barbados', ja: 'バルバドス', flag: '🇧🇧' },
+        '112': { en: 'Belarus', ja: 'ベラルーシ', flag: '🇧🇾' },
+        '056': { en: 'Belgium', ja: 'ベルギー', flag: '🇧🇪' },
+        '084': { en: 'Belize', ja: 'ベリーズ', flag: '🇧🇿' },
+        '204': { en: 'Benin', ja: 'ベナン', flag: '🇧🇯' },
+        '064': { en: 'Bhutan', ja: 'ブータン', flag: '🇧🇹' },
+        '068': { en: 'Bolivia', ja: 'ボリビア', flag: '🇧🇴' },
+        '070': { en: 'Bosnia and Herzegovina', ja: 'ボスニア・ヘルツェゴビナ', flag: '🇧🇦' },
+        '072': { en: 'Botswana', ja: 'ボツワナ', flag: '🇧🇼' },
+        '076': { en: 'Brazil', ja: 'ブラジル', flag: '🇧🇷' },
+        '096': { en: 'Brunei', ja: 'ブルネイ', flag: '🇧🇳' },
+        '100': { en: 'Bulgaria', ja: 'ブルガリア', flag: '🇧🇬' },
+        '854': { en: 'Burkina Faso', ja: 'ブルキナファソ', flag: '🇧🇫' },
+        '108': { en: 'Burundi', ja: 'ブルンジ', flag: '🇧🇮' },
+        '116': { en: 'Cambodia', ja: 'カンボジア', flag: '🇰🇭' },
+        '120': { en: 'Cameroon', ja: 'カメルーン', flag: '🇨🇲' },
+        '124': { en: 'Canada', ja: 'カナダ', flag: '🇨🇦' },
+        '140': { en: 'Central African Republic', ja: '中央アフリカ', flag: '🇨🇫' },
+        '148': { en: 'Chad', ja: 'チャド', flag: '🇹🇩' },
+        '152': { en: 'Chile', ja: 'チリ', flag: '🇨🇱' },
+        '156': { en: 'China', ja: '中国', flag: '🇨🇳' },
+        '170': { en: 'Colombia', ja: 'コロンビア', flag: '🇨🇴' },
+        '174': { en: 'Comoros', ja: 'コモロ', flag: '🇰🇲' },
+        '178': { en: 'Congo', ja: 'コンゴ共和国', flag: '🇨🇬' },
+        '180': { en: 'Democratic Republic of the Congo', ja: 'コンゴ民主共和国', flag: '🇨🇩' },
+        '188': { en: 'Costa Rica', ja: 'コスタリカ', flag: '🇨🇷' },
+        '384': { en: "Côte d'Ivoire", ja: 'コートジボワール', flag: '🇨🇮' },
+        '191': { en: 'Croatia', ja: 'クロアチア', flag: '🇭🇷' },
+        '192': { en: 'Cuba', ja: 'キューバ', flag: '🇨🇺' },
+        '196': { en: 'Cyprus', ja: 'キプロス', flag: '🇨🇾' },
+        '203': { en: 'Czech Republic', ja: 'チェコ', flag: '🇨🇿' },
+        '208': { en: 'Denmark', ja: 'デンマーク', flag: '🇩🇰' },
+        '262': { en: 'Djibouti', ja: 'ジブチ', flag: '🇩🇯' },
+        '214': { en: 'Dominican Republic', ja: 'ドミニカ共和国', flag: '🇩🇴' },
+        '218': { en: 'Ecuador', ja: 'エクアドル', flag: '🇪🇨' },
+        '818': { en: 'Egypt', ja: 'エジプト', flag: '🇪🇬' },
+        '222': { en: 'El Salvador', ja: 'エルサルバドル', flag: '🇸🇻' },
+        '226': { en: 'Equatorial Guinea', ja: '赤道ギニア', flag: '🇬🇶' },
+        '232': { en: 'Eritrea', ja: 'エリトリア', flag: '🇪🇷' },
+        '233': { en: 'Estonia', ja: 'エストニア', flag: '🇪🇪' },
+        '231': { en: 'Ethiopia', ja: 'エチオピア', flag: '🇪🇹' },
+        '242': { en: 'Fiji', ja: 'フィジー', flag: '🇫🇯' },
+        '246': { en: 'Finland', ja: 'フィンランド', flag: '🇫🇮' },
+        '250': { en: 'France', ja: 'フランス', flag: '🇫🇷' },
+        '266': { en: 'Gabon', ja: 'ガボン', flag: '🇬🇦' },
+        '270': { en: 'Gambia', ja: 'ガンビア', flag: '🇬🇲' },
+        '268': { en: 'Georgia', ja: 'ジョージア', flag: '🇬🇪' },
+        '276': { en: 'Germany', ja: 'ドイツ', flag: '🇩🇪' },
+        '288': { en: 'Ghana', ja: 'ガーナ', flag: '🇬🇭' },
+        '300': { en: 'Greece', ja: 'ギリシャ', flag: '🇬🇷' },
+        '320': { en: 'Guatemala', ja: 'グアテマラ', flag: '🇬🇹' },
+        '324': { en: 'Guinea', ja: 'ギニア', flag: '🇬🇳' },
+        '624': { en: 'Guinea-Bissau', ja: 'ギニアビサウ', flag: '🇬🇼' },
+        '328': { en: 'Guyana', ja: 'ガイアナ', flag: '🇬🇾' },
+        '332': { en: 'Haiti', ja: 'ハイチ', flag: '🇭🇹' },
+        '340': { en: 'Honduras', ja: 'ホンジュラス', flag: '🇭🇳' },
+        '348': { en: 'Hungary', ja: 'ハンガリー', flag: '🇭🇺' },
+        '352': { en: 'Iceland', ja: 'アイスランド', flag: '🇮🇸' },
+        '356': { en: 'India', ja: 'インド', flag: '🇮🇳' },
+        '360': { en: 'Indonesia', ja: 'インドネシア', flag: '🇮🇩' },
+        '364': { en: 'Iran', ja: 'イラン', flag: '🇮🇷' },
+        '368': { en: 'Iraq', ja: 'イラク', flag: '🇮🇶' },
+        '372': { en: 'Ireland', ja: 'アイルランド', flag: '🇮🇪' },
+        '376': { en: 'Israel', ja: 'イスラエル', flag: '🇮🇱' },
+        '380': { en: 'Italy', ja: 'イタリア', flag: '🇮🇹' },
+        '388': { en: 'Jamaica', ja: 'ジャマイカ', flag: '🇯🇲' },
+        '392': { en: 'Japan', ja: '日本', flag: '🇯🇵' },
+        '400': { en: 'Jordan', ja: 'ヨルダン', flag: '🇯🇴' },
+        '398': { en: 'Kazakhstan', ja: 'カザフスタン', flag: '🇰🇿' },
+        '404': { en: 'Kenya', ja: 'ケニア', flag: '🇰🇪' },
+        '408': { en: 'North Korea', ja: '北朝鮮', flag: '🇰🇵' },
+        '410': { en: 'South Korea', ja: '韓国', flag: '🇰🇷' },
+        '414': { en: 'Kuwait', ja: 'クウェート', flag: '🇰🇼' },
+        '417': { en: 'Kyrgyzstan', ja: 'キルギス', flag: '🇰🇬' },
+        '418': { en: 'Laos', ja: 'ラオス', flag: '🇱🇦' },
+        '428': { en: 'Latvia', ja: 'ラトビア', flag: '🇱🇻' },
+        '422': { en: 'Lebanon', ja: 'レバノン', flag: '🇱🇧' },
+        '426': { en: 'Lesotho', ja: 'レソト', flag: '🇱🇸' },
+        '430': { en: 'Liberia', ja: 'リベリア', flag: '🇱🇷' },
+        '434': { en: 'Libya', ja: 'リビア', flag: '🇱🇾' },
+        '440': { en: 'Lithuania', ja: 'リトアニア', flag: '🇱🇹' },
+        '442': { en: 'Luxembourg', ja: 'ルクセンブルク', flag: '🇱🇺' },
+        '807': { en: 'North Macedonia', ja: '北マケドニア', flag: '🇲🇰' },
+        '450': { en: 'Madagascar', ja: 'マダガスカル', flag: '🇲🇬' },
+        '454': { en: 'Malawi', ja: 'マラウイ', flag: '🇲🇼' },
+        '458': { en: 'Malaysia', ja: 'マレーシア', flag: '🇲🇾' },
+        '466': { en: 'Mali', ja: 'マリ', flag: '🇲🇱' },
+        '478': { en: 'Mauritania', ja: 'モーリタニア', flag: '🇲🇷' },
+        '484': { en: 'Mexico', ja: 'メキシコ', flag: '🇲🇽' },
+        '498': { en: 'Moldova', ja: 'モルドバ', flag: '🇲🇩' },
+        '496': { en: 'Mongolia', ja: 'モンゴル', flag: '🇲🇳' },
+        '499': { en: 'Montenegro', ja: 'モンテネグロ', flag: '🇲🇪' },
+        '504': { en: 'Morocco', ja: 'モロッコ', flag: '🇲🇦' },
+        '508': { en: 'Mozambique', ja: 'モザンビーク', flag: '🇲🇿' },
+        '104': { en: 'Myanmar', ja: 'ミャンマー', flag: '🇲🇲' },
+        '516': { en: 'Namibia', ja: 'ナミビア', flag: '🇳🇦' },
+        '524': { en: 'Nepal', ja: 'ネパール', flag: '🇳🇵' },
+        '528': { en: 'Netherlands', ja: 'オランダ', flag: '🇳🇱' },
+        '554': { en: 'New Zealand', ja: 'ニュージーランド', flag: '🇳🇿' },
+        '558': { en: 'Nicaragua', ja: 'ニカラグア', flag: '🇳🇮' },
+        '562': { en: 'Niger', ja: 'ニジェール', flag: '🇳🇪' },
+        '566': { en: 'Nigeria', ja: 'ナイジェリア', flag: '🇳🇬' },
+        '578': { en: 'Norway', ja: 'ノルウェー', flag: '🇳🇴' },
+        '512': { en: 'Oman', ja: 'オマーン', flag: '🇴🇲' },
+        '586': { en: 'Pakistan', ja: 'パキスタン', flag: '🇵🇰' },
+        '591': { en: 'Panama', ja: 'パナマ', flag: '🇵🇦' },
+        '598': { en: 'Papua New Guinea', ja: 'パプアニューギニア', flag: '🇵🇬' },
+        '600': { en: 'Paraguay', ja: 'パラグアイ', flag: '🇵🇾' },
+        '604': { en: 'Peru', ja: 'ペルー', flag: '🇵🇪' },
+        '608': { en: 'Philippines', ja: 'フィリピン', flag: '🇵🇭' },
+        '616': { en: 'Poland', ja: 'ポーランド', flag: '🇵🇱' },
+        '620': { en: 'Portugal', ja: 'ポルトガル', flag: '🇵🇹' },
+        '634': { en: 'Qatar', ja: 'カタール', flag: '🇶🇦' },
+        '642': { en: 'Romania', ja: 'ルーマニア', flag: '🇷🇴' },
+        '643': { en: 'Russia', ja: 'ロシア', flag: '🇷🇺' },
+        '646': { en: 'Rwanda', ja: 'ルワンダ', flag: '🇷🇼' },
+        '682': { en: 'Saudi Arabia', ja: 'サウジアラビア', flag: '🇸🇦' },
+        '686': { en: 'Senegal', ja: 'セネガル', flag: '🇸🇳' },
+        '688': { en: 'Serbia', ja: 'セルビア', flag: '🇷🇸' },
+        '694': { en: 'Sierra Leone', ja: 'シエラレオネ', flag: '🇸🇱' },
+        '702': { en: 'Singapore', ja: 'シンガポール', flag: '🇸🇬' },
+        '703': { en: 'Slovakia', ja: 'スロバキア', flag: '🇸🇰' },
+        '705': { en: 'Slovenia', ja: 'スロベニア', flag: '🇸🇮' },
+        '090': { en: 'Solomon Islands', ja: 'ソロモン諸島', flag: '🇸🇧' },
+        '706': { en: 'Somalia', ja: 'ソマリア', flag: '🇸🇴' },
+        '710': { en: 'South Africa', ja: '南アフリカ', flag: '🇿🇦' },
+        '728': { en: 'South Sudan', ja: '南スーダン', flag: '🇸🇸' },
+        '724': { en: 'Spain', ja: 'スペイン', flag: '🇪🇸' },
+        '144': { en: 'Sri Lanka', ja: 'スリランカ', flag: '🇱🇰' },
+        '729': { en: 'Sudan', ja: 'スーダン', flag: '🇸🇩' },
+        '740': { en: 'Suriname', ja: 'スリナム', flag: '🇸🇷' },
+        '748': { en: 'Eswatini', ja: 'エスワティニ', flag: '🇸🇿' },
+        '752': { en: 'Sweden', ja: 'スウェーデン', flag: '🇸🇪' },
+        '756': { en: 'Switzerland', ja: 'スイス', flag: '🇨🇭' },
+        '760': { en: 'Syria', ja: 'シリア', flag: '🇸🇾' },
+        '158': { en: 'Taiwan', ja: '台湾', flag: '🇹🇼' },
+        '762': { en: 'Tajikistan', ja: 'タジキスタン', flag: '🇹🇯' },
+        '834': { en: 'Tanzania', ja: 'タンザニア', flag: '🇹🇿' },
+        '764': { en: 'Thailand', ja: 'タイ', flag: '🇹🇭' },
+        '626': { en: 'Timor-Leste', ja: '東ティモール', flag: '🇹🇱' },
+        '768': { en: 'Togo', ja: 'トーゴ', flag: '🇹🇬' },
+        '780': { en: 'Trinidad and Tobago', ja: 'トリニダード・トバゴ', flag: '🇹🇹' },
+        '788': { en: 'Tunisia', ja: 'チュニジア', flag: '🇹🇳' },
+        '792': { en: 'Turkey', ja: 'トルコ', flag: '🇹🇷' },
+        '795': { en: 'Turkmenistan', ja: 'トルクメニスタン', flag: '🇹🇲' },
+        '800': { en: 'Uganda', ja: 'ウガンダ', flag: '🇺🇬' },
+        '804': { en: 'Ukraine', ja: 'ウクライナ', flag: '🇺🇦' },
+        '784': { en: 'United Arab Emirates', ja: 'アラブ首長国連邦', flag: '🇦🇪' },
+        '826': { en: 'United Kingdom', ja: 'イギリス', flag: '🇬🇧' },
+        '840': { en: 'United States of America', ja: 'アメリカ', flag: '🇺🇸' },
+        '858': { en: 'Uruguay', ja: 'ウルグアイ', flag: '🇺🇾' },
+        '860': { en: 'Uzbekistan', ja: 'ウズベキスタン', flag: '🇺🇿' },
+        '548': { en: 'Vanuatu', ja: 'バヌアツ', flag: '🇻🇺' },
+        '862': { en: 'Venezuela', ja: 'ベネズエラ', flag: '🇻🇪' },
+        '704': { en: 'Vietnam', ja: 'ベトナム', flag: '🇻🇳' },
+        '887': { en: 'Yemen', ja: 'イエメン', flag: '🇾🇪' },
+        '894': { en: 'Zambia', ja: 'ザンビア', flag: '🇿🇲' },
+        '716': { en: 'Zimbabwe', ja: 'ジンバブエ', flag: '🇿🇼' },
+        '010': { en: 'Antarctica', ja: '南極', flag: '🇦🇶' },
+        '-99': { en: 'Northern Cyprus', ja: '北キプロス', flag: '🇨🇾' },
+        '275': { en: 'Palestine', ja: 'パレスチナ', flag: '🇵🇸' },
+        '732': { en: 'Western Sahara', ja: '西サハラ', flag: '🇪🇭' },
+        '736': { en: 'Sudan (former)', ja: '旧スーダン', flag: '🇸🇩' },
+        'HK':  { en: 'Hong Kong', ja: '香港', flag: '🇭🇰' },
+        'VA':  { en: 'Vatican City', ja: 'バチカン', flag: '🇻🇦' },
+        'MC':  { en: 'Monaco', ja: 'モナコ', flag: '🇲🇨' },
+    };
 
-        // 地図投影法の設定
-        const projection = d3.geoMercator()
-            .scale(150)
-            .translate([width / 2, height / 1.5]);
+    // ========================================
+    // 訪問済み・計画中の国（英語名で指定）
+    // ※ ここに51カ国を追加してください
+    // ========================================
+    const visitedCountries = [
+        // アジア
+        'Japan', 'South Korea', 'China', 'Thailand', 'Vietnam',
+        'Cambodia', 'Indonesia', 'Malaysia', 'Singapore',
+        'Turkey', 'Israel', 'Jordan', 'Qatar',
+        // ヨーロッパ
+        'United Kingdom', 'Germany', 'Italy', 'Spain', 'France',
+        'Poland', 'Netherlands', 'Belgium', 'Czech Republic',
+        'Montenegro', 'Serbia', 'Austria', 'Croatia',
+        'Bosnia and Herzegovina', 'Denmark', 'Greece', 'Ireland',
+        'Luxembourg', 'Moldova', 'Norway', 'Portugal',
+        'Russia', 'Slovenia', 'Sweden', 'Switzerland',
+        // 北中南米
+        'United States of America', 'Canada', 'Mexico',
+        'Brazil', 'Peru', 'Uruguay',
+        // アフリカ
+        'Egypt', 'Kenya',
+        // オセアニア
+        'Australia', 'New Zealand',
+        // 地図非表示（国土が小さいため）
+        'Hong Kong', 'Vatican City', 'Monaco',
+        // ※ 香港（中国の一部）、モナコ、バチカンは110m地図では非表示
+    ];
 
-        const path = d3.geoPath().projection(projection);
+    const plannedCountries = [
+        'Uzbekistan', // 2026年10月予定
+    ];
 
-        // モーダル関連の要素取得
-        const modal = document.getElementById('photoModal');
-        const closeBtn = document.querySelector('.close');
-
-        // モーダルを開く関数
-        function openModal(spot) {
-            document.getElementById('modalTitle').textContent = spot.name;
-            document.getElementById('modalImage').src = spot.image;
-            document.getElementById('modalDescription').textContent = spot.description;
-            document.getElementById('modalDate').textContent = spot.date;
-            modal.style.display = 'block';
+    // 思い出スポット
+    const memorySpots = [
+        {
+            name: "東京タワー",
+            lat: 35.6586,
+            lon: 139.7454,
+            image: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600",
+            description: "初めて東京タワーに登った日。夜景が本当に美しかった！",
+            date: "2023年4月15日"
+        },
+        {
+            name: "自由の女神",
+            lat: 40.6892,
+            lon: -74.0445,
+            image: "https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=600",
+            description: "ニューヨーク旅行で訪れた自由の女神。アメリカの象徴を実際に見て感動！",
+            date: "2022年8月20日"
+        },
+        {
+            name: "レギスタン広場",
+            lat: 39.6542,
+            lon: 66.9597,
+            image: "https://images.unsplash.com/photo-1585846416120-3a7354ed7d39?w=600",
+            description: "ウズベキスタンのサマルカンド。青いタイルのモスクが圧巻だった。",
+            date: "2023年9月10日"
         }
+    ];
 
-        // モーダルを閉じる関数
-        function closeModal() {
-            modal.style.display = 'none';
-        }
+    // ========================================
+    // 逆引きマップ: 英語名 → ISOコード
+    // ========================================
+    const nameToId = {};
+    for (const [id, data] of Object.entries(countryData)) {
+        nameToId[data.en] = id;
+    }
 
-        // ×ボタンでモーダルを閉じる
-        closeBtn.onclick = closeModal;
+    // ========================================
+    // 地図の初期化（DOMレイアウト後に実行）
+    // ========================================
+    const mapContainer = document.querySelector('.map-container');
+    const svg = d3.select("#map");
+    const g = svg.append("g");
+    let projection, path;
 
-        // モーダル外をクリックで閉じる
-        window.onclick = function(event) {
-            if (event.target == modal) {
-                closeModal();
-            }
-        }
+    function initMapSize() {
+        const width = mapContainer.clientWidth || 960;
+        const height = mapContainer.clientHeight || 600;
+        svg.attr("width", width).attr("height", height);
+        svg.attr("viewBox", `0 0 ${width} ${height}`);
+        return { width, height };
+    }
 
-        // ESCキーでモーダルを閉じる
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closeModal();
-            }
+    const { width, height } = initMapSize();
+
+    // ズーム機能
+    const zoom = d3.zoom()
+        .scaleExtent([1, 12])
+        .on("zoom", (event) => {
+            g.attr("transform", event.transform);
         });
 
-        // 世界地図データの読み込み
-        d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
-            .then(data => {
-                const countries = topojson.feature(data, data.objects.countries);
-                
-                // 国名マッピング（ISO IDから国名へ）
-                const countryNames = {
-                    '392': 'Japan',
-                    '840': 'United States of America',
-                    '860': 'Uzbekistan',
-                    '250': 'France',
-                    '380': 'Italy',
-                    '036': 'Australia',
-                };
+    svg.call(zoom);
 
-                // 地図を描画
-                svg.selectAll("path")
-                    .data(countries.features)
-                    .enter()
-                    .append("path")
-                    .attr("d", path)
-                    .attr("class", d => {
-                        const countryName = countryNames[d.id] || '';
-                        let className = 'country';
-                        if (visitedCountries.includes(countryName)) {
-                            className += ' visited';
-                        } else if (plannedCountries.includes(countryName)) {
-                            className += ' planned';
-                        }
-                        return className;
-                    })
-                    .on("click", function(event, d) {
-                        event.preventDefault();
-                        d3.select(this)
-                            .classed("visited", true)
-                            .classed("planned", false);
-                    })
-                    .on("dblclick", function(event, d) {
-                        event.preventDefault();
-                        d3.select(this)
-                            .classed("planned", true)
-                            .classed("visited", false);
-                    })
-                    .on("contextmenu", function(event, d) {
-                        event.preventDefault();
-                        d3.select(this)
-                            .classed("visited", false)
-                            .classed("planned", false);
-                    })
-                    .append("title")
-                    .text(d => countryNames[d.id] || `Country ID: ${d.id}`);
+    // ズームコントロール
+    document.getElementById('zoomIn').addEventListener('click', () => {
+        svg.transition().duration(300).call(zoom.scaleBy, 1.5);
+    });
+    document.getElementById('zoomOut').addEventListener('click', () => {
+        svg.transition().duration(300).call(zoom.scaleBy, 0.67);
+    });
+    document.getElementById('zoomReset').addEventListener('click', () => {
+        svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+    });
 
-                // ========================================
-                // マーカーの追加
-                // ========================================
-                const markers = svg.selectAll(".marker")
-                    .data(memorySpots)
-                    .enter()
-                    .append("g")
-                    .attr("class", "marker")
-                    .attr("transform", d => {
-                        const coords = projection([d.lon, d.lat]);
-                        return `translate(${coords[0]}, ${coords[1]})`;
-                    })
-                    .on("click", function(event, d) {
-                        event.stopPropagation();
-                        openModal(d);
-                    });
+    // ========================================
+    // ツールチップ
+    // ========================================
+    const tooltip = document.getElementById('tooltip');
 
-                // マーカーの円
-                markers.append("circle")
-                    .attr("class", "marker-circle")
-                    .attr("r", 10);
+    function showTooltip(event, d) {
+        const data = countryData[d.id] || { en: `ID: ${d.id}`, ja: '不明', flag: '' };
+        const isVisited = visitedCountries.includes(data.en);
+        const isPlanned = plannedCountries.includes(data.en);
+        let statusClass = 'unvisited';
+        let statusText = '未訪問';
+        if (isVisited) { statusClass = 'visited'; statusText = '訪問済み'; }
+        else if (isPlanned) { statusClass = 'planned'; statusText = '計画中'; }
 
-                // マーカーのアイコン（カメラマーク）
-                markers.append("text")
-                    .attr("class", "marker-icon")
-                    .attr("text-anchor", "middle")
-                    .attr("dy", "0.35em")
-                    .style("font-size", "12px")
-                    .text("📷");
-            })
-            .catch(error => {
-                console.error("地図データの読み込みエラー:", error);
-                svg.append("text")
-                    .attr("x", width / 2)
-                    .attr("y", height / 2)
-                    .attr("text-anchor", "middle")
-                    .style("font-size", "20px")
-                    .text("地図の読み込みに失敗しました");
-            });
+        tooltip.innerHTML = `
+            <div class="tooltip-name">${data.flag} ${data.ja}</div>
+            <div class="tooltip-name-en">${data.en}</div>
+            <div class="tooltip-status ${statusClass}">${statusText}</div>
+        `;
+        tooltip.style.opacity = 1;
+        positionTooltip(event);
+    }
+
+    function positionTooltip(event) {
+        const rect = mapContainer.getBoundingClientRect();
+        let x = event.clientX - rect.left + 16;
+        let y = event.clientY - rect.top - 10;
+        if (x + 220 > rect.width) x = x - 240;
+        if (y + 80 > rect.height) y = y - 80;
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+        tooltip.style.opacity = 0;
+    }
+
+    // ========================================
+    // モーダル
+    // ========================================
+    const modal = document.getElementById('photoModal');
+
+    function openModal(spot) {
+        document.getElementById('modalTitle').textContent = spot.name;
+        document.getElementById('modalImage').src = spot.image;
+        document.getElementById('modalImage').alt = spot.name;
+        document.getElementById('modalDesc').textContent = spot.description;
+        document.getElementById('modalDate').textContent = spot.date;
+        modal.style.display = 'block';
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    document.getElementById('modalClose').onclick = closeModal;
+    modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ========================================
+    // 統計更新
+    // ========================================
+    function updateStats() {
+        const visited = visitedCountries.length;
+        const planned = plannedCountries.length;
+        const total = 195;
+        const pct = Math.round((visited / total) * 100);
+
+        document.getElementById('visitedCount').textContent = visited;
+        document.getElementById('plannedCount').textContent = planned;
+
+        // プログレスリング
+        const circle = document.getElementById('progressCircle');
+        const circumference = 2 * Math.PI * 22;
+        const offset = circumference - (visited / total) * circumference;
+        circle.style.strokeDasharray = circumference;
+        circle.style.strokeDashoffset = offset;
+        document.getElementById('progressText').textContent = pct + '%';
+    }
+
+    // ========================================
+    // サイドパネル：思い出スポット一覧
+    // ========================================
+    function buildSpotList() {
+        const container = document.getElementById('spotList');
+        memorySpots.forEach(spot => {
+            const item = document.createElement('div');
+            item.className = 'spot-item';
+            item.innerHTML = `
+                <img class="spot-icon" src="${spot.image}" alt="${spot.name}">
+                <div class="spot-info">
+                    <div class="spot-name">${spot.name}</div>
+                    <div class="spot-date">${spot.date}</div>
+                </div>
+            `;
+            item.addEventListener('click', () => openModal(spot));
+            container.appendChild(item);
+        });
+    }
+
+    // ========================================
+    // サイドパネル：訪問済み国リスト
+    // ========================================
+    function buildVisitedList() {
+        const container = document.getElementById('visitedList');
+        const sorted = [...visitedCountries].sort((a, b) => {
+            const ja_a = (Object.values(countryData).find(c => c.en === a) || {}).ja || a;
+            const ja_b = (Object.values(countryData).find(c => c.en === b) || {}).ja || b;
+            return ja_a.localeCompare(ja_b, 'ja');
+        });
+        sorted.forEach(name => {
+            const data = Object.values(countryData).find(c => c.en === name) || { ja: name, flag: '' };
+            const item = document.createElement('div');
+            item.className = 'country-list-item';
+            item.innerHTML = `
+                <span class="country-flag">${data.flag}</span>
+                <span class="country-name-jp">${data.ja}</span>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    // ========================================
+    // 地図データの読み込み・描画
+    // ========================================
+    d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
+        .then(data => {
+            const countries = topojson.feature(data, data.objects.countries);
+
+            // コンテナサイズを再取得（レイアウト確定後）
+            const w = mapContainer.clientWidth || 960;
+            const h = mapContainer.clientHeight || 600;
+            svg.attr("width", w).attr("height", h).attr("viewBox", `0 0 ${w} ${h}`);
+
+            // 投影法をデータに合わせて自動フィット
+            projection = d3.geoNaturalEarth1()
+                .fitSize([w, h], countries);
+            path = d3.geoPath().projection(projection);
+
+            // 海のグラデーション
+            const defs = svg.append("defs");
+            const grad = defs.append("radialGradient")
+                .attr("id", "ocean")
+                .attr("cx", "50%").attr("cy", "50%").attr("r", "60%");
+            grad.append("stop").attr("offset", "0%").attr("stop-color", "#0f1829");
+            grad.append("stop").attr("offset", "100%").attr("stop-color", "#080c18");
+
+            g.append("rect")
+                .attr("width", w * 3)
+                .attr("height", h * 3)
+                .attr("x", -w)
+                .attr("y", -h)
+                .attr("fill", "url(#ocean)");
+
+            // グラティキュール（緯線・経線）
+            const graticule = d3.geoGraticule();
+            g.append("path")
+                .datum(graticule())
+                .attr("d", path)
+                .attr("fill", "none")
+                .attr("stroke", "rgba(255,255,255,0.03)")
+                .attr("stroke-width", 0.5);
+
+            // 国の描画
+            g.selectAll("path.country")
+                .data(countries.features)
+                .enter()
+                .append("path")
+                .attr("d", path)
+                .attr("class", d => {
+                    const data = countryData[d.id];
+                    const name = data ? data.en : '';
+                    let cls = 'country';
+                    if (visitedCountries.includes(name)) cls += ' visited';
+                    else if (plannedCountries.includes(name)) cls += ' planned';
+                    return cls;
+                })
+                .on("mouseover", function(event, d) {
+                    showTooltip(event, d);
+                })
+                .on("mousemove", function(event) {
+                    positionTooltip(event);
+                })
+                .on("mouseout", function() {
+                    hideTooltip();
+                })
+                .on("click", function(event, d) {
+                    event.preventDefault();
+                    const el = d3.select(this);
+                    el.classed("visited", true).classed("planned", false);
+                    const data = countryData[d.id];
+                    if (data && !visitedCountries.includes(data.en)) {
+                        const idx = plannedCountries.indexOf(data.en);
+                        if (idx > -1) plannedCountries.splice(idx, 1);
+                        visitedCountries.push(data.en);
+                        updateStats();
+                        rebuildVisitedList();
+                    }
+                })
+                .on("dblclick", function(event, d) {
+                    event.preventDefault();
+                    const el = d3.select(this);
+                    el.classed("planned", true).classed("visited", false);
+                    const data = countryData[d.id];
+                    if (data) {
+                        const idx = visitedCountries.indexOf(data.en);
+                        if (idx > -1) { visitedCountries.splice(idx, 1); }
+                        if (!plannedCountries.includes(data.en)) plannedCountries.push(data.en);
+                        updateStats();
+                        rebuildVisitedList();
+                    }
+                })
+                .on("contextmenu", function(event, d) {
+                    event.preventDefault();
+                    const el = d3.select(this);
+                    el.classed("visited", false).classed("planned", false);
+                    const data = countryData[d.id];
+                    if (data) {
+                        let idx = visitedCountries.indexOf(data.en);
+                        if (idx > -1) visitedCountries.splice(idx, 1);
+                        idx = plannedCountries.indexOf(data.en);
+                        if (idx > -1) plannedCountries.splice(idx, 1);
+                        updateStats();
+                        rebuildVisitedList();
+                    }
+                });
+
+            // マーカーの追加
+            const markers = g.selectAll(".marker")
+                .data(memorySpots)
+                .enter()
+                .append("g")
+                .attr("class", "marker")
+                .attr("transform", d => {
+                    const coords = projection([d.lon, d.lat]);
+                    return `translate(${coords[0]}, ${coords[1]})`;
+                })
+                .on("click", function(event, d) {
+                    event.stopPropagation();
+                    openModal(d);
+                });
+
+            // パルスアニメーション
+            markers.append("circle")
+                .attr("class", "marker-pulse")
+                .attr("r", 8);
+
+            // マーカー本体
+            markers.append("circle")
+                .attr("class", "marker-circle")
+                .attr("r", 6);
+
+            // カメラアイコン
+            markers.append("text")
+                .attr("text-anchor", "middle")
+                .attr("dy", "0.35em")
+                .style("font-size", "8px")
+                .style("pointer-events", "none")
+                .text("📷");
+
+        })
+        .catch(error => {
+            console.error("地図データの読み込みエラー:", error);
+            g.append("text")
+                .attr("x", width / 2)
+                .attr("y", height / 2)
+                .attr("text-anchor", "middle")
+                .style("fill", "#ff5252")
+                .style("font-size", "18px")
+                .text("地図の読み込みに失敗しました");
+        });
+
+    function rebuildVisitedList() {
+        document.getElementById('visitedList').innerHTML = '';
+        buildVisitedList();
+    }
+
+    // ========================================
+    // ウィンドウリサイズ対応
+    // ========================================
+    window.addEventListener('resize', () => {
+        const w = mapContainer.clientWidth;
+        const h = mapContainer.clientHeight;
+        svg.attr("width", w).attr("height", h);
+    });
+
+    // ========================================
+    // 初期化
+    // ========================================
+    updateStats();
+    buildSpotList();
+    buildVisitedList();
     </script>
 </body>
 </html>
